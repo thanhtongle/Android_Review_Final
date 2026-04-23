@@ -37,4 +37,8 @@ class HabitViewModel(application: Application): AndroidViewModel(application) {
     private val _habits = MutableStateFlow<List<Habit>>(fakeHabits)
 
     val habits: StateFlow<List<Habit>> = _habits.asStateFlow()
+
+    fun addHabit(name: String, goal: String, time: String) {
+        _habits.value += Habit(name = name, goal = goal, time = time)
+    }
 }

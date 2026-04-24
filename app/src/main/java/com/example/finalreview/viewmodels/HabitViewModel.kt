@@ -2,10 +2,15 @@ package com.example.finalreview.viewmodels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.finalreview.data.Habit
+import com.example.finalreview.data.HabitFileStorage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HabitViewModel(application: Application): AndroidViewModel(application) {
     val fakeHabits = listOf(
@@ -34,11 +39,30 @@ class HabitViewModel(application: Application): AndroidViewModel(application) {
             time = "All day"
         )
     )
-    private val _habits = MutableStateFlow<List<Habit>>(fakeHabits)
-
+    private val _habits = MutableStateFlow<List<Habit>>(emptyList())
     val habits: StateFlow<List<Habit>> = _habits.asStateFlow()
 
+    init { loadHabitsFromFile() }
+
+    private fun loadHabitsFromFile() {
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                HabitFileStorage.loadHabits(getApplication())
+            }
+            _habits.value = loaded
+        }
+    }
+    private fun persistHabits(list: List<Habit>) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                HabitFileStorage.saveHabits(getApplication(), list)
+            }
+        }
+    }
+
     fun addHabit(name: String, goal: String, time: String) {
-        _habits.value += Habit(name = name, goal = goal, time = time)
+        val updated = _habits.value + Habit(name = name, goal = goal, time = time)
+        _habits.value = updated;
+        persistHabits(updated)
     }
 }
